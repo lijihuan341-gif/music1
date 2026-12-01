@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>星海爭霸 II：自定義角色戰術防衛戰</title>
+    <title>星海爭霸 II：GitHub 素材戰術防衛戰</title>
     <style>
         body {
             margin: 0;
@@ -251,28 +251,36 @@
         </div>
 
         <div id="screen-overlay">
-            <h1 style="color: #60a5fa; font-size: 34px; letter-spacing: 2px; text-shadow: 0 0 15px rgba(59,130,246,0.6); margin-bottom: 5px;">星海爭霸 II：自定義角色戰術防衛</h1>
+            <h1 style="color: #60a5fa; font-size: 34px; letter-spacing: 2px; text-shadow: 0 0 15px rgba(59,130,246,0.6); margin-bottom: 5px;">星海爭霸 II：GitHub 素材戰術防衛</h1>
             <p style="font-size: 14px; color: #64748b; max-width: 650px; text-align: center; line-height: 1.6;">
-                指揮官，全區防衛系統已上線。已成功載入專屬角色素材，請善用分礦佔領與戰術部隊抵禦異蟲入侵！
+                指揮官，全區防衛系統已上線。已成功載入 GitHub 專屬角色圖片素材，請善用分礦佔領與戰術部隊抵禦異蟲入侵！
             </p>
             <button class="sc-btn" onclick="startGame()">連線並進入戰場</button>
         </div>
     </div>
 
 <script>
-    // 這裡使用您上傳的 6 張素材圖片作為遊戲單位的視覺呈現 (使用內嵌 Data URI 或範例連結對應)
-    // 提示：如果您在實際網頁中使用，可以將附檔中的圖片解壓縮並命名為 角色1.png ~ 角色6.png 放在同個資料夾。
-    const unitImages = {
-        scv: '角色1.png',
-        mule: '角色2.png',
-        orbital: '角色3.png',
-        marine: '角色4.png',
-        marauder: '角色5.png',
-        ghost: '角色6.png',
-        bunker: '角色6.png',
-        techlab: '角色3.png',
-        expansion: '角色2.png'
+    // 將 GitHub blob 連結轉換為直接圖片 raw 連結，確保網頁能順利載入圖片
+    const rawGitUrl = (path) => `https://raw.githubusercontent.com/lijihuan341-gif/music1/main/${encodeURIComponent(path)}`;
+
+    const unitsData = {
+        scv: { name: 'SCV', cost: 50, hp: 120, damage: 15, range: 1, cooldown: 1.2, img: rawGitUrl('角色1.png'), next: 'mule' },
+        mule: { name: 'M.U.L.E.', cost: 0, hp: 180, damage: 25, range: 1, cooldown: 1.0, img: rawGitUrl('角色2.png'), next: 'orbital' },
+        orbital: { name: '指揮中心', cost: 0, hp: 250, damage: 40, range: 2, cooldown: 0.8, img: rawGitUrl('角色3.png'), next: null },
+
+        marine: { name: '陸戰隊', cost: 100, hp: 100, damage: 22, range: 3, cooldown: 0.9, img: rawGitUrl('角色4.png'), next: 'marauder' },
+        marauder: { name: '掠奪者', cost: 0, hp: 160, damage: 45, range: 3, cooldown: 1.1, img: rawGitUrl('角色5.png'), next: 'ghost' },
+        ghost: { name: '幽靈特務', cost: 0, hp: 220, damage: 70, range: 4, cooldown: 1.3, img: rawGitUrl('角色6.png'), next: null },
+
+        bunker: { name: '防禦地堡', cost: 75, hp: 600, damage: 30, range: 3, cooldown: 1.0, img: rawGitUrl('角色6.png'), next: null },
+        techlab: { name: '實驗室', cost: 120, hp: 350, damage: 0, range: 0, cooldown: 0, img: rawGitUrl('角色3.png'), next: null },
+        expansion: { name: '擴建分礦', cost: 150, hp: 450, damage: 0, range: 0, cooldown: 0, img: rawGitUrl('角色2.png'), next: null }
     };
+
+    const enemyTypes = [
+        { name: '異化蟲', hp: 90, speed: 0.38, damage: 15, img: rawGitUrl('角色5.png') },
+        { name: '刺蛇', hp: 200, speed: 0.28, damage: 35, img: rawGitUrl('角色6.png') }
+    ];
 
     let minerals = 200;
     let techPoints = 0;
@@ -282,25 +290,6 @@
     let enemiesKilled = 0;
     let totalEnemiesToSpawn = 32;
     let spawnTimer = 0;
-
-    const unitsData = {
-        scv: { name: 'SCV', cost: 50, hp: 120, damage: 15, range: 1, cooldown: 1.2, img: '角色1.png', next: 'mule' },
-        mule: { name: 'M.U.L.E.', cost: 0, hp: 180, damage: 25, range: 1, cooldown: 1.0, img: '角色2.png', next: 'orbital' },
-        orbital: { name: '指揮中心', cost: 0, hp: 250, damage: 40, range: 2, cooldown: 0.8, img: '角色3.png', next: null },
-
-        marine: { name: '陸戰隊', cost: 100, hp: 100, damage: 22, range: 3, cooldown: 0.9, img: '角色4.png', next: 'marauder' },
-        marauder: { name: '掠奪者', cost: 0, hp: 160, damage: 45, range: 3, cooldown: 1.1, img: '角色5.png', next: 'ghost' },
-        ghost: { name: '幽靈特務', cost: 0, hp: 220, damage: 70, range: 4, cooldown: 1.3, img: '角色6.png', next: null },
-
-        bunker: { name: '防禦地堡', cost: 75, hp: 600, damage: 30, range: 3, cooldown: 1.0, img: '角色6.png', next: null },
-        techlab: { name: '實驗室', cost: 120, hp: 350, damage: 0, range: 0, cooldown: 0, img: '角色3.png', next: null },
-        expansion: { name: '擴建分礦', cost: 150, hp: 450, damage: 0, range: 0, cooldown: 0, img: '角色2.png', next: null }
-    };
-
-    const enemyTypes = [
-        { name: '異化蟲', hp: 90, speed: 0.38, damage: 15, img: '角色5.png' },
-        { name: '刺蛇', hp: 200, speed: 0.28, damage: 35, img: '角色6.png' }
-    ];
 
     let gridData = Array(10).fill().map(() => Array(15).fill(null));
     let entities = { enemies: [], bullets: [], defenses: [] };
@@ -565,10 +554,10 @@
         });
 
         entities.enemies.forEach(e => {
-            let py = 75 + e.row * 63 + 10;
+            let py = 75 + b.row * 63 + 10; // 修正行高防呆
             let hpPercent = Math.max(0, (e.hp / e.maxHp) * 100);
             html += `
-                <div class="entity" style="left:${e.x}px; top:${py}px; width:40px; height:44px; font-size:18px; flex-direction:column;">
+                <div class="entity" style="left:${e.x}px; top:${75 + e.row * 63 + 10}px; width:40px; height:44px; font-size:18px; flex-direction:column;">
                     <img src="${e.img}" style="width:26px; height:26px; object-fit:cover; border-radius:2px;">
                     <div style="width:34px; height:3px; background:#020617; margin-top:1px; border-radius:2px; overflow:hidden;">
                         <div style="width:${hpPercent}%; height:100%; background:#ef4444;"></div>
@@ -595,10 +584,9 @@
         const overlay = document.getElementById('screen-overlay');
         overlay.style.display = 'flex';
         overlay.querySelector('h1').innerText = win ? '🎉 指揮官，區域防衛成功！' : '💀 指揮總部失守，任務失敗！';
-        overlay.querySelector('p').innerText = win ? '您成功運用專屬素材部隊清剿了異蟲！' : '防線崩潰，請重新檢視部隊配置與經濟調度！';
+        overlay.querySelector('p').innerText = win ? '您成功運用 GitHub 專屬圖片素材清剿了異蟲！' : '防線崩潰，請重新檢視部隊配置與經濟調度！';
     }
 </script>
 
 </body>
 </html>
-```[cite: 1]
